@@ -1,0 +1,512 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>POLYMIND — AI × Polymarket</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Space+Mono:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --gold: #F5C430;
+    --gold-dim: rgba(245,196,48,0.12);
+    --red: #D63030;
+    --green: #22C55E;
+    --bg: #0E0E0E;
+    --surface: #181818;
+    --surface2: #222222;
+    --border: rgba(255,255,255,0.08);
+    --border-hover: rgba(245,196,48,0.5);
+    --text: #EFEFEF;
+    --muted: #888;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Space Mono', monospace;
+    min-height: 100vh;
+    padding: 2rem 1.5rem;
+  }
+
+  /* HEADER */
+  .header {
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+    margin-bottom: 2rem;
+  }
+  .logo {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 36px;
+    letter-spacing: 4px;
+    color: var(--text);
+    line-height: 1;
+  }
+  .logo span { color: var(--gold); }
+  .badge {
+    font-size: 10px;
+    background: var(--gold);
+    color: #1a1a1a;
+    padding: 3px 8px;
+    border-radius: 2px;
+    font-weight: 700;
+    letter-spacing: 2px;
+  }
+
+  /* CONTROLS */
+  .controls {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 1.5rem;
+    flex-wrap: wrap;
+  }
+  select, button {
+    font-family: 'Space Mono', monospace;
+    font-size: 12px;
+    border-radius: 6px;
+    border: 0.5px solid var(--border);
+    padding: 10px 14px;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  select {
+    background: var(--surface);
+    color: var(--text);
+    flex: 1;
+    min-width: 160px;
+  }
+  select:focus { outline: none; border-color: var(--gold); }
+  .btn {
+    background: var(--surface);
+    color: var(--text);
+    font-weight: 700;
+    letter-spacing: 1px;
+  }
+  .btn:hover { background: var(--surface2); border-color: rgba(255,255,255,0.2); }
+  .btn:disabled { opacity: 0.35; cursor: not-allowed; }
+  .btn-gold {
+    background: var(--gold);
+    color: #111;
+    border-color: var(--gold);
+    font-weight: 700;
+    letter-spacing: 1px;
+  }
+  .btn-gold:hover { opacity: 0.88; }
+  .btn-gold:disabled { opacity: 0.3; cursor: not-allowed; }
+
+  /* ERROR */
+  .error-msg {
+    font-size: 11px;
+    color: var(--red);
+    padding: 10px 14px;
+    background: rgba(214,48,48,0.07);
+    border-radius: 6px;
+    border: 0.5px solid rgba(214,48,48,0.2);
+    margin-bottom: 1rem;
+  }
+
+  /* SECTION LABEL */
+  .section-label {
+    font-size: 10px;
+    letter-spacing: 3px;
+    color: var(--muted);
+    text-transform: uppercase;
+    margin-bottom: 10px;
+    font-weight: 700;
+  }
+
+  /* MARKET LIST */
+  .market-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-bottom: 1.25rem;
+  }
+  .market-card {
+    border: 0.5px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 16px;
+    background: var(--surface);
+    cursor: pointer;
+    transition: border-color 0.15s, background 0.15s;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+  .market-card:hover { border-color: rgba(245,196,48,0.3); }
+  .market-card.selected { border-color: var(--gold); background: var(--surface2); }
+  .check {
+    width: 16px; height: 16px;
+    border: 1.5px solid var(--border);
+    border-radius: 3px;
+    flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 9px;
+    color: transparent;
+    background: transparent;
+    transition: all 0.12s;
+  }
+  .market-card.selected .check {
+    background: var(--gold);
+    border-color: var(--gold);
+    color: #111;
+  }
+  .market-info { flex: 1; min-width: 0; }
+  .market-title {
+    font-size: 12px;
+    font-weight: 700;
+    line-height: 1.45;
+    margin-bottom: 5px;
+    color: var(--text);
+  }
+  .market-meta {
+    display: flex;
+    gap: 14px;
+    font-size: 10px;
+    color: var(--muted);
+  }
+  .market-price {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 26px;
+    letter-spacing: 1px;
+    flex-shrink: 0;
+    min-width: 52px;
+    text-align: right;
+  }
+  .price-high { color: var(--green); }
+  .price-mid { color: var(--gold); }
+  .price-low { color: var(--red); }
+
+  /* ANALYZE BUTTON ROW */
+  .analyze-row {
+    display: none;
+    margin-bottom: 1.5rem;
+  }
+  .analyze-row button { width: 100%; padding: 12px; font-size: 13px; }
+
+  /* ANALYSIS BOX */
+  .analysis-box {
+    display: none;
+    border: 0.5px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+  }
+  .analysis-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 16px;
+    background: var(--surface2);
+    border-bottom: 0.5px solid var(--border);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    color: var(--muted);
+    text-transform: uppercase;
+  }
+  .pulse {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--gold);
+    flex-shrink: 0;
+  }
+  .pulse.active { animation: pulse 1s ease-in-out infinite; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.25} }
+
+  .analysis-body {
+    padding: 18px 16px;
+    font-size: 13px;
+    line-height: 1.75;
+    color: var(--text);
+    min-height: 100px;
+  }
+  .analysis-body strong { color: var(--gold); }
+  .placeholder { color: var(--muted); font-size: 12px; }
+
+  .verdict {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 12px;
+    border-radius: 4px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    margin-top: 14px;
+  }
+  .verdict-yes { background: rgba(34,197,94,0.12); color: var(--green); border: 0.5px solid rgba(34,197,94,0.3); }
+  .verdict-no { background: rgba(214,48,48,0.1); color: var(--red); border: 0.5px solid rgba(214,48,48,0.25); }
+  .verdict-neutral { background: var(--gold-dim); color: var(--gold); border: 0.5px solid rgba(245,196,48,0.3); }
+
+  /* SKELETON */
+  .skeleton {
+    height: 13px;
+    background: linear-gradient(90deg, var(--surface) 25%, var(--surface2) 50%, var(--surface) 75%);
+    background-size: 400% 100%;
+    animation: shimmer 1.3s infinite;
+    border-radius: 3px;
+    margin-bottom: 10px;
+  }
+  @keyframes shimmer { 0%{background-position:100% 0} 100%{background-position:-100% 0} }
+
+  /* DIVIDER */
+  hr { border: none; border-top: 0.5px solid var(--border); margin: 1.5rem 0; }
+
+  /* HIDDEN STATE */
+  .hidden { display: none; }
+
+  /* FOOTER */
+  .footer {
+    margin-top: 3rem;
+    font-size: 10px;
+    color: var(--muted);
+    letter-spacing: 1px;
+    border-top: 0.5px solid var(--border);
+    padding-top: 1rem;
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="logo">POLY<span>MIND</span></div>
+  <div class="badge">AI × POLYMARKET</div>
+</div>
+
+<div class="controls">
+  <select id="cat-select" title="Sélectionner une catégorie">
+    <option value="politics">Politique</option>
+    <option value="crypto">Crypto</option>
+    <option value="sports">Sports</option>
+    <option value="economy">Économie</option>
+    <option value="world">Monde</option>
+  </select>
+  <button class="btn-gold" id="fetch-btn" onclick="fetchMarkets()">↓ CHARGER LES MARCHÉS</button>
+</div>
+
+<div id="error-zone"></div>
+
+<div id="market-zone" class="hidden">
+  <div class="section-label">— SÉLECTIONNER UN MARCHÉ</div>
+  <div class="market-list" id="market-list"></div>
+</div>
+
+<div class="analyze-row" id="analyze-row">
+  <button class="btn-gold" id="analyze-btn" onclick="analyzeSelected()">⚡ ANALYSER AVEC L'IA</button>
+</div>
+
+<div class="analysis-box" id="analysis-box">
+  <div class="analysis-header">
+    <div class="pulse" id="pulse"></div>
+    <span id="analysis-status">ANALYSE IA — CLAUDE SONNET</span>
+  </div>
+  <div class="analysis-body" id="analysis-content">
+    <div class="placeholder">Lance l'analyse pour voir la synthèse.</div>
+  </div>
+</div>
+
+<div class="footer">POLYMIND — Données Polymarket CLOB API · IA Anthropic Claude · Usage à titre informatif uniquement</div>
+
+<script>
+const DEMO_MARKETS = {
+  politics: [
+    { question: 'Trump wins 2024 US Presidential Election?', outcomePrices: '[0.52]', volume: 48200000, endDate: '2024-11-05' },
+    { question: 'Democrats retain Senate majority in 2024?', outcomePrices: '[0.38]', volume: 12100000, endDate: '2024-11-05' },
+    { question: 'Macron resigns before end of 2025?', outcomePrices: '[0.11]', volume: 3400000, endDate: '2025-12-31' },
+    { question: 'Marine Le Pen elected French president in 2027?', outcomePrices: '[0.44]', volume: 9800000, endDate: '2027-05-01' },
+  ],
+  crypto: [
+    { question: 'Bitcoin above $100k before Dec 2025?', outcomePrices: '[0.63]', volume: 29500000, endDate: '2025-12-31' },
+    { question: 'Ethereum ETF approved by SEC in 2025?', outcomePrices: '[0.71]', volume: 8800000, endDate: '2025-12-31' },
+    { question: 'Solana flips Ethereum by market cap in 2025?', outcomePrices: '[0.22]', volume: 5100000, endDate: '2025-12-31' },
+    { question: 'BTC all-time high above $200k ever?', outcomePrices: '[0.48]', volume: 7200000, endDate: '2027-01-01' },
+  ],
+  sports: [
+    { question: 'Manchester City wins Premier League 2024/25?', outcomePrices: '[0.44]', volume: 6700000, endDate: '2025-05-25' },
+    { question: 'Real Madrid wins Champions League 2025?', outcomePrices: '[0.28]', volume: 11400000, endDate: '2025-05-31' },
+    { question: 'Federer returns to professional tennis?', outcomePrices: '[0.04]', volume: 880000, endDate: '2026-01-01' },
+  ],
+  economy: [
+    { question: 'US recession declared in 2025?', outcomePrices: '[0.29]', volume: 18900000, endDate: '2025-12-31' },
+    { question: 'Fed cuts rates 3+ times in 2025?', outcomePrices: '[0.41]', volume: 11200000, endDate: '2025-12-31' },
+    { question: 'US CPI below 2.5% by end of 2025?', outcomePrices: '[0.55]', volume: 7300000, endDate: '2025-12-31' },
+  ],
+  world: [
+    { question: 'Russia-Ukraine ceasefire before July 2025?', outcomePrices: '[0.35]', volume: 22000000, endDate: '2025-07-01' },
+    { question: 'China invades Taiwan before 2027?', outcomePrices: '[0.12]', volume: 16300000, endDate: '2026-12-31' },
+    { question: 'Netanyahu indicted by ICC before 2026?', outcomePrices: '[0.26]', volume: 5900000, endDate: '2025-12-31' },
+  ],
+};
+
+let selectedMarket = null;
+let marketsCache = [];
+
+async function fetchMarkets() {
+  const btn = document.getElementById('fetch-btn');
+  const errZone = document.getElementById('error-zone');
+  const listEl = document.getElementById('market-list');
+  const mZone = document.getElementById('market-zone');
+  const analyzeRow = document.getElementById('analyze-row');
+
+  btn.disabled = true;
+  btn.textContent = '⟳ CHARGEMENT...';
+  errZone.innerHTML = '';
+  mZone.classList.add('hidden');
+  selectedMarket = null;
+  analyzeRow.classList.add('hidden');
+  document.getElementById('analysis-box').classList.add('hidden');
+
+  let markets = [];
+
+  try {
+    const r = await fetch('https://gamma-api.polymarket.com/markets?active=true&closed=false&limit=20&order=volume24hr&ascending=false', { headers: { Accept: 'application/json' } });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const d = await r.json();
+    markets = (Array.isArray(d) ? d : []).slice(0, 6);
+    if (!markets.length) throw new Error('Aucun marché actif');
+  } catch (e) {
+    const cat = document.getElementById('cat-select').value;
+    errZone.innerHTML = `<div class="error-msg">⚠ API Polymarket inaccessible (${e.message}) — données de démonstration chargées.</div>`;
+    markets = DEMO_MARKETS[cat] || DEMO_MARKETS.politics;
+  }
+
+  marketsCache = markets;
+  mZone.classList.remove('hidden');
+
+  listEl.innerHTML = '';
+  markets.forEach((m, i) => {
+    const price = parsePrice(m.outcomePrices || m.tokens);
+    const pct = price !== null ? Math.round(price * 100) : '?';
+    const pClass = price > 0.65 ? 'price-high' : price < 0.35 ? 'price-low' : 'price-mid';
+    const vol = m.volume ? fmtVol(m.volume) : '—';
+    const title = m.question || m.title || 'Marché sans titre';
+
+    const card = document.createElement('div');
+    card.className = 'market-card';
+    card.dataset.idx = i;
+    card.innerHTML = `
+      <div class="check" id="chk-${i}">✓</div>
+      <div class="market-info">
+        <div class="market-title">${title}</div>
+        <div class="market-meta">
+          <span>VOL ${vol}</span>
+          ${(m.endDate || m.end_date_iso) ? `<span>CLÔTURE ${(m.endDate || m.end_date_iso).slice(0,10)}</span>` : ''}
+        </div>
+      </div>
+      <div class="market-price ${pClass}">${pct}%</div>
+    `;
+    card.addEventListener('click', () => selectMarket(i));
+    listEl.appendChild(card);
+  });
+
+  btn.disabled = false;
+  btn.textContent = '↓ CHARGER LES MARCHÉS';
+}
+
+function parsePrice(raw) {
+  try {
+    if (!raw) return null;
+    if (typeof raw === 'number') return raw;
+    if (typeof raw === 'string') return parseFloat(JSON.parse(raw)[0]);
+    if (Array.isArray(raw)) return typeof raw[0] === 'object' ? parseFloat(raw[0].price) : parseFloat(raw[0]);
+  } catch {}
+  return null;
+}
+
+function fmtVol(v) {
+  v = parseFloat(v);
+  if (isNaN(v)) return '—';
+  if (v >= 1e6) return '$' + (v / 1e6).toFixed(1) + 'M';
+  if (v >= 1e3) return '$' + Math.round(v / 1e3) + 'K';
+  return '$' + Math.round(v);
+}
+
+function selectMarket(i) {
+  document.querySelectorAll('.market-card').forEach(c => c.classList.remove('selected'));
+  document.querySelector(`[data-idx="${i}"]`).classList.add('selected');
+  selectedMarket = marketsCache[i];
+  document.getElementById('analyze-row').classList.remove('hidden');
+}
+
+async function analyzeSelected() {
+  if (!selectedMarket) return;
+  const btn = document.getElementById('analyze-btn');
+  const box = document.getElementById('analysis-box');
+  const content = document.getElementById('analysis-content');
+  const pulse = document.getElementById('pulse');
+  const status = document.getElementById('analysis-status');
+
+  btn.disabled = true;
+  btn.textContent = '⟳ ANALYSE EN COURS...';
+  box.classList.remove('hidden');
+  pulse.classList.add('active');
+  status.textContent = 'CLAUDE ANALYSE EN TEMPS RÉEL...';
+  content.innerHTML = '<div class="skeleton" style="width:92%"></div><div class="skeleton" style="width:78%"></div><div class="skeleton" style="width:85%"></div><div class="skeleton" style="width:62%"></div>';
+
+  const m = selectedMarket;
+  const price = parsePrice(m.outcomePrices || m.tokens);
+  const pct = price !== null ? Math.round(price * 100) : '?';
+  const vol = m.volume ? fmtVol(m.volume) : 'inconnu';
+  const title = m.question || m.title || '';
+
+  const prompt = `Tu es un analyste expert en marchés de prédiction (prediction markets). Analyse ce marché Polymarket.
+
+MARCHÉ : "${title}"
+PROBABILITÉ IMPLICITE : ${pct}%
+VOLUME : ${vol}
+DATE FIN : ${m.endDate ? m.endDate.slice(0,10) : 'inconnue'}
+
+Donne :
+1. **Évaluation** : Le prix reflète-t-il correctement la réalité ? Surévalué / sous-évalué ?
+2. **Facteurs déterminants** : 2-3 points clés qui pilotent ce marché
+3. **Verdict** : BUY YES / BUY NO / NEUTRE — avec niveau de conviction (faible / moyen / fort)
+
+Sois concis, percutant, sans jargon inutile. Réponds en français.`;
+
+  try {
+    const PROXY_URL = '/api/claude';
+    const r = await fetch(PROXY_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 1000,
+        messages: [{ role: 'user', content: prompt }]
+      })
+    });
+    if (!r.ok) throw new Error('API Claude ' + r.status);
+    const d = await r.json();
+    const text = d.content?.[0]?.text || '';
+    renderAnalysis(text);
+  } catch (e) {
+    content.innerHTML = `<div class="placeholder" style="color:var(--red)">⚠ Erreur : ${e.message}</div>`;
+  }
+
+  pulse.classList.remove('active');
+  status.textContent = 'ANALYSE IA — CLAUDE SONNET';
+  btn.disabled = false;
+  btn.textContent = '⚡ ANALYSER AVEC L\'IA';
+}
+
+function renderAnalysis(text) {
+  const content = document.getElementById('analysis-content');
+  let verdictHTML = '';
+  if (/BUY YES/i.test(text)) verdictHTML = '<div class="verdict verdict-yes">▲ BUY YES</div>';
+  else if (/BUY NO/i.test(text)) verdictHTML = '<div class="verdict verdict-no">▼ BUY NO</div>';
+  else if (/NEUTRE|NEUTRAL/i.test(text)) verdictHTML = '<div class="verdict verdict-neutral">◆ NEUTRE</div>';
+
+  const html = text
+    .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+    .replace(/\n- /g, '<br>• ')
+    .replace(/\n\n/g, '<br><br>')
+    .replace(/\n/g, '<br>');
+
+  content.innerHTML = html + verdictHTML;
+}
+
+fetchMarkets();
+</script>
+</body>
+</html>
